@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lista de Compras Inteligente</title>
+  <style>
+    /* Estilos Globais e Reset */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #f3f4f6;
+      color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      /* Mudado para flex-start para telas menores */
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Container Principal */
+    .container {
+      background-color: #ffffff;
+      width: 100%;
+      max-width: 550px;
+      /* Um pouco mais largo para acomodar os novos campos */
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      margin-top: 20px;
+    }
+
+    /* Cabeçalho */
+    header {
+      background-color: #10b981;
+      color: white;
+      padding: 24px 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+
+    /* Formulário de Input */
+    .input-section {
+      padding: 20px;
+      background-color: #fafafa;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      padding: 12px 16px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+      background-color: white;
+    }
+
+    input[type="text"] {
+      flex: 2;
+      min-width: 150px;
+    }
+
+    input[type="number"] {
+      flex: 0 0 80px;
+      text-align: center;
+    }
+
+    select {
+      flex: 1;
+      min-width: 140px;
+      cursor: pointer;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: #10b981;
+    }
+
+    button.add-btn {
+      background-color: #10b981;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 14px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+      width: 100%;
+    }
+
+    button.add-btn:hover {
+      background-color: #059669;
+    }
+
+    button.add-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Lista e Categorias */
+    .lists-container {
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .category-header {
+      background-color: #f3f4f6;
+      color: #4b5563;
+      padding: 10px 20px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid #e5e7eb;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    .category-header:first-child {
+      border-top: none;
+    }
+
+    ul.item-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    ul.item-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid #f0f0f0;
+      transition: background-color 0.2s;
+    }
+
+    ul.item-list li:last-child {
+      border-bottom: none;
+    }
+
+    ul.item-list li:hover {
+      background-color: #f9fafb;
+    }
+
+    /* Área do texto e checkbox */
+    .item-content {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .checkbox {
+      width: 22px;
+      height: 22px;
+      border: 2px solid #ccc;
+      border-radius: 6px;
+      /* Checkbox quadrado arredondado */
+      display: inline-block;
+      position: relative;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .item-content.completed .checkbox {
+      background-color: #10b981;
+      border-color: #10b981;
+    }
+
+    .item-content.completed .checkbox::after {
+      content: '✓';
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .item-details {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .item-text {
+      font-size: 1rem;
+      color: #333;
+      transition: color 0.2s, text-decoration 0.2s;
+      word-break: break-word;
+      font-weight: 500;
+    }
+
+    .qty-badge {
+      background-color: #e5e7eb;
+      color: #4b5563;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .item-content.completed .item-text {
+      color: #9ca3af;
+      text-decoration: line-through;
+    }
+
+    .item-content.completed .qty-badge {
+      opacity: 0.5;
+    }
+
+    /* Botão de Excluir */
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      padding: 8px;
+      font-size: 1.2rem;
+      opacity: 0.6;
+      transition: opacity 0.2s, transform 0.2s;
+      border-radius: 50%;
+    }
+
+    .delete-btn:hover {
+      opacity: 1;
+      transform: scale(1.1);
+      background-color: #fee2e2;
+    }
+
+    /* Mensagem de lista vazia */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #9ca3af;
+      font-style: italic;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+    <header>
+      <h1>🛒 Lista de Compras</h1>
+    </header>
+
+    <form class="input-section" id="shopping-form">
+      <div class="input-row">
+        <input type="text" id="item-input" placeholder="O que comprar?" autocomplete="off" required>
+        <input type="number" id="item-qty" value="1" min="1" required title="Quantidade">
+        <select id="item-category" required>
+          <option value="Hortifruti">🍎 Hortifruti</option>
+          <option value="Carnes">🥩 Carnes</option>
+          <option value="Frios e Laticínios">🧀 Frios e Laticínios</option>
+          <option value="Mercearia" selected>🍝 Mercearia</option>
+          <option value="Padaria">🥖 Padaria</option>
+          <option value="Bebidas">🧃 Bebidas</option>
+          <option value="Limpeza">🧼 Limpeza</option>
+          <option value="Higiene">🪥 Higiene Pessoal</option>
+          <option value="Outros">🛒 Outros</option>
+        </select>
+      </div>
+      <button type="submit" class="add-btn">Adicionar à Lista</button>
+    </form>
+
+    <div class="lists-container" id="lists-container">
+    </div>
+  </main>
+
+  <script>
+    // Elementos do DOM
+    const form = document.getElementById('shopping-form');
+    const inputName = document.getElementById('item-input');
+    const inputQty = document.getElementById('item-qty');
+    const inputCat = document.getElementById('item-category');
+    const listsContainer = document.getElementById('lists-container');
+
+    // Carrega os itens (Usamos uma nova chave para não conflitar com a versão anterior)
+    let items = JSON.parse(localStorage.getItem('shoppingItemsV2')) || [];
+
+    function saveToLocalStorage() {
+      localStorage.setItem('shoppingItemsV2', JSON.stringify(items));
+    }
+
+    function renderList() {
+      listsContainer.innerHTML = '';
+
+      if (items.length === 0) {
+        listsContainer.innerHTML = '<div class="empty-state">Sua lista está vazia. Adicione os produtos acima!</div>';
+        return;
+      }
+
+      // Agrupar itens por categoria
+      const groupedItems = items.reduce((acc, item) => {
+        if (!acc[item.category]) {
+          acc[item.category] = [];
+        }
+        acc[item.category].push(item);
+        return acc;
+      }, {});
+
+      // Ordem desejada para exibição das categorias
+      const categoryOrder = [
+        "Hortifruti", "Carnes", "Frios e Laticínios", "Padaria",
+        "Mercearia", "Bebidas", "Limpeza", "Higiene", "Outros"
+      ];
+
+      // Renderizar cada categoria
+      categoryOrder.forEach(category => {
+        if (groupedItems[category] && groupedItems[category].length > 0) {
+
+          // Cria o cabeçalho da categoria
+          const header = document.createElement('div');
+          header.className = 'category-header';
+          header.textContent = category;
+          listsContainer.appendChild(header);
+
+          // Cria a lista (ul) para a categoria
+          const ul = document.createElement('ul');
+          ul.className = 'item-list';
+
+          groupedItems[category].forEach(item => {
+            const li = document.createElement('li');
+
+            // Div clicável
+            const contentDiv = document.createElement('div');
+            contentDiv.className = `item-content ${item.completed ? 'completed' : ''}`;
+            contentDiv.onclick = () => toggleItem(item.id);
+
+            const checkbox = document.createElement('span');
+            checkbox.className = 'checkbox';
+
+            const detailsDiv = document.createElement('div');
+            detailsDiv.className = 'item-details';
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'item-text';
+            textSpan.textContent = item.text;
+
+            const qtyBadge = document.createElement('span');
+            qtyBadge.className = 'qty-badge';
+            qtyBadge.textContent = `${item.quantity}x`;
+
+            detailsDiv.appendChild(textSpan);
+            detailsDiv.appendChild(qtyBadge);
+
+            contentDiv.appendChild(checkbox);
+            contentDiv.appendChild(detailsDiv);
+
+            // Botão de deletar
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.innerHTML = '🗑️';
+            deleteBtn.title = "Excluir item";
+            deleteBtn.onclick = (e) => {
+              e.stopPropagation(); // Evita que o clique marque o item como completo
+              deleteItem(item.id);
+            };
+
+            li.appendChild(contentDiv);
+            li.appendChild(deleteBtn);
+            ul.appendChild(li);
+          });
+
+          listsContainer.appendChild(ul);
+        }
+      });
+    }
+
+    // Função para adicionar novo item
+    function addItem(e) {
+      e.preventDefault();
+
+      const text = inputName.value.trim();
+      const qty = inputQty.value;
+      const category = inputCat.value;
+
+      if (text !== '') {
+        const newItem = {
+          id: Date.now().toString(), // ID único baseado na data/hora
+          text: text,
+          quantity: qty,
+          category: category,
+          completed: false
+        };
+
+        items.push(newItem);
+
+        // Resetar os inputs, mantendo a categoria selecionada por conveniência
+        inputName.value = '';
+        inputQty.value = '1';
+        inputName.focus();
+
+        saveToLocalStorage();
+        renderList();
+      }
+    }
+
+    // Função para alternar o status (comprado/não comprado) via ID
+    function toggleItem(id) {
+      const item = items.find(i => i.id === id);
+      if (item) {
+        item.completed = !item.completed;
+        saveToLocalStorage();
+        renderList();
+      }
+    }
+
+    // Função para deletar via ID
+    function deleteItem(id) {
+      items = items.filter(i => i.id !== id);
+      saveToLocalStorage();
+      renderList();
+    }
+
+    // Iniciar
+    form.addEventListener('submit', addItem);
+    renderList();
+  </script>
+</body>
+
+</html>
